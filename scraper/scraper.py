@@ -2,6 +2,9 @@ import os
 import time
 from dotenv import load_dotenv
 import requests
+import io
+from minio import Minio
+
 
 load_dotenv()
 JAMENDO_CLIENT_ID = os.getenv("JAMENDO_CLIENT_ID")
@@ -23,6 +26,12 @@ parameters = {
 os.makedirs("test_mp3s", exist_ok=True)
 song_count = 0
 offset = 0
+
+
+#MinIO bucket definition
+minio_client = Minio("localhost:9000")  # ?
+if not minio_client.bucket_exists("tracks"):
+    minio_client.make_bucket("tracks")
 
 while song_count < TOTAL_SONGS:  # go through batches of up to 200 songs each
     parameters["offset"] = offset  # how many tracks to skip from the start
@@ -46,9 +55,10 @@ while song_count < TOTAL_SONGS:  # go through batches of up to 200 songs each
             audio_response = requests.get(mp3_url, timeout=15)  # fetch from download field
             audio_response.raise_for_status()
 
-            # --- LATER: replace this file write with minio_client.put_object() ---
-            with open(file_path, "wb") as f:  # wb - write binary
-                f.write(audio_response.content)
+            # create minio bucket object
+            # wrap the data
+            data = io.BytesIO(audio_response.content)
+            minio_client.put_object("tracks", f"{song['id']}.mp3", data, len(audio_response.content))
 
             # --- LATER: replace these prints with a PostgreSQL SQLAlchemy insert ---
             genres = song.get("musicinfo", {}).get("tags", {}).get("genres", [])
