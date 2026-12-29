@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
-  },
+  "typecheck": "tsc --noEmit",
+  "test": "vitest run",
+  "api:generate": "openapi-typescript --output ./src/api/schema.d.ts"
+},
   "devDependencies": {
+    "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   }
